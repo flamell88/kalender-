@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#100e0c" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon-192.png" type="image/png" />
+<title>Harian · Kalender, Jam &amp; Aktivitas</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #100e0c;
+    --surface: #191613;
+    --surface-2: #221e1a;
+    --surface-3: #2b2621;
+    --border: #332d27;
+    --text: #f3ede6;
+    --muted: #a89f94;
+    --faint: #6f675e;
+    --accent: #f74c00;
+    --accent-2: #ffa94d;
+    --accent-soft: rgba(247, 76, 0, 0.14);
+    --ok: #4cc38a;
+    --radius: 16px;
+    --mono: ui-monospace, "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { height: 100%; }
+
+  body {
+    margin: 0;
+    min-height: 100%;
+    background-color: var(--bg);
+    background-image: radial-gradient(900px 480px at 85% -10%, rgba(247, 76, 0, 0.10), transparent 65%);
+    background-repeat: no-repeat;
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    font-size: 16px;
+  }
+
+  button:focus-visible,
+  input:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+  .app { max-width: 1060px; margin: 0 auto; padding: 28px 20px 36px; }
+
+  /* ---------- Header ---------- */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 22px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark {
+    width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; color: #fff;
+    background: linear-gradient(145deg, #ff5a1f, #c23a00);
+    box-shadow: 0 8px 20px rgba(247, 76, 0, 0.32);
+  }
+  .brand-name { font-weight: 700; font-size: 1.06rem; letter-spacing: .2px; }
+  .brand-sub { margin-top: 2px; font-size: .74rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+  .clock { text-align: right; font-variant-numeric: tabular-nums; }
+  .clock-time { font-family: var(--mono); font-size: clamp(1.7rem, 3.5vw, 2.4rem); font-weight: 700; letter-spacing: .04em; line-height: 1; }
+  .clock-sec { color: var(--accent-2); }
+  .clock-date { margin-top: 7px; font-size: .86rem; color: var(--muted); }
+
+  /* ---------- Peringatan ---------- */
+  .warn {
+    margin-bottom: 16px; padding: 10px 14px; border-radius: 12px; font-size: .85rem; line-height: 1.45;
+    color: #ffd8a8; background: rgba(247, 76, 0, 0.10); border: 1px solid rgba(247, 76, 0, 0.35);
+  }
+
+  /* ---------- Layout ---------- */
+  .layout { display: grid; grid-template-columns: minmax(0, 392px) minmax(0, 1fr); gap: 18px; align-items: start; }
+
+  .card {
+    background: linear-gradient(180deg, var(--surface), #141110);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
+  }
+
+  /* ---------- Kalender ---------- */
+  .cal-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .cal-title { font-weight: 700; font-size: 1.02rem; }
+  .cal-nav { display: flex; align-items: center; gap: 6px; }
+
+  .icon-btn, .today-btn {
+    font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 10px; height: 34px; cursor: pointer;
+    transition: background .15s, border-color .15s, transform .05s;
+  }
+  .icon-btn { width: 34px; display: grid; place-items: center; font-size: 1.15rem; line-height: 1; padding-bottom: 2px; }
+  .today-btn { padding: 0 12px; font-size: .8rem; font-weight: 600; }
+  .icon-btn:hover, .today-btn:hover { background: var(--surface-3); border-color: #4a4139; }
+  .icon-btn:active, .today-btn:active { transform: translateY(1px); }
+
+  .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 4px; }
+  .weekdays span {
+    text-align: center; font-size: .68rem; font-weight: 700; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--faint); padding: 4px 0;
+  }
+
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+
+  .day {
+    font: inherit; color: var(--text); background: transparent; border: 1px solid transparent;
+    border-radius: 11px; min-height: 46px; padding: 6px 2px 4px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    cursor: pointer; transition: background .15s, border-color .15s;
+  }
+  .day:hover { background: var(--surface-2); }
+  .day.outside { color: var(--faint); }
+  .day.today { border-color: rgba(247, 76, 0, 0.55); color: var(--accent-2); font-weight: 700; }
+  .day.selected {
+    background: linear-gradient(150deg, #ff5a1f, #c23a00);
+    border-color: transparent; color: #fff; font-weight: 700;
+    box-shadow: 0 8px 18px rgba(247, 76, 0, 0.34);
+  }
+  .day-num { font-size: .9rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .dots { display: flex; gap: 3px; height: 4px; }
+  .dots .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--accent-2); }
+  .day.selected .dot { background: rgba(255, 255, 255, 0.9); }
+  .day.outside .dot { background: var(--faint); }
+
+  .cal-legend {
+    display: flex; align-items: center; gap: 7px; margin-top: 12px; padding-top: 12px;
+    border-top: 1px solid var(--border); font-size: .76rem; color: var(--faint);
+  }
+  .legend-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-2); }
+
+  /* ---------- Aktivitas ---------- */
+  .act-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .act-head h2 { margin: 0; font-size: 1.08rem; letter-spacing: .1px; }
+  .act-sub { margin: 5px 0 0; font-size: .84rem; color: var(--muted); }
+  .progress-pill {
+    flex: 0 0 auto; font-size: .78rem; font-weight: 700; color: var(--accent-2);
+    background: var(--accent-soft); border: 1px solid rgba(247, 76, 0, 0.28);
+    border-radius: 999px; padding: 6px 11px; font-variant-numeric: tabular-nums;
+  }
+
+  .add-form { display: flex; gap: 8px; flex-wrap: wrap; }
+  .add-form input {
+    font: inherit; color: var(--text); background: var(--surface-2);
+    border: 1px solid var(--border); border-radius: 12px; height: 42px; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .add-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247, 76, 0, 0.16); }
+  #actInput { flex: 1 1 200px; min-width: 0; padding: 0 14px; font-size: .92rem; }
+  #timeInput { flex: 0 0 auto; padding: 0 10px; width: 108px; font-size: .85rem; }
+  .add-btn {
+    font: inherit; font-weight: 700; font-size: .9rem; color: #fff; height: 42px; padding: 0 18px;
+    border: none; border-radius: 12px; cursor: pointer;
+    background: linear-gradient(150deg, #ff5a1f, #c23a00);
+    box-shadow: 0 8px 18px rgba(247, 76, 0, 0.3);
+    transition: filter .15s, transform .05s;
+  }
+  .add-btn:hover { filter: brightness(1.08); }
+  .add-btn:active { transform: translateY(1px); }
+
+  .progress { height: 6px; margin: 14px 0; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+  .progress > div { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #ff5a1f, var(--accent-2)); transition: width .35s ease; }
+
+  .act-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 430px; overflow-y: auto; }
+  .act-list::-webkit-scrollbar { width: 8px; }
+  .act-list::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 999px; }
+
+  .act-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+    animation: item-in .18s ease;
+  }
+  .act-item:hover { border-color: #463e35; }
+
+  @keyframes item-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .check { position: relative; flex: 0 0 auto; width: 20px; height: 20px; cursor: pointer; }
+  .check input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .check .box {
+    width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--faint);
+    display: grid; place-items: center; color: #0d1a14;
+    transition: background .15s, border-color .15s;
+  }
+  .check .box svg { opacity: 0; transition: opacity .12s; }
+  .check input:checked + .box { background: var(--ok); border-color: var(--ok); }
+  .check input:checked + .box svg { opacity: 1; }
+  .check input:focus-visible + .box { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+  .time-chip {
+    flex: 0 0 auto; font-size: .72rem; font-weight: 700; letter-spacing: .02em; color: var(--accent-2);
+    background: var(--accent-soft); border: 1px solid rgba(247, 76, 0, 0.25);
+    border-radius: 7px; padding: 2px 7px; font-variant-numeric: tabular-nums;
+  }
+
+  .act-text { flex: 1 1 auto; min-width: 0; font-size: .93rem; line-height: 1.4; overflow-wrap: anywhere; cursor: text; }
+  .act-item.done .act-text { color: var(--faint); text-decoration: line-through; }
+  .act-item.done .time-chip { opacity: .55; }
+
+  .edit-input {
+    flex: 1 1 auto; min-width: 0; font: inherit; font-size: .93rem; color: var(--text);
+    background: var(--surface-3); border: 1px solid var(--accent); border-radius: 8px;
+    height: 30px; padding: 0 8px; outline: none;
+  }
+
+  .del {
+    flex: 0 0 auto; width: 28px; height: 28px; display: grid; place-items: center;
+    font-size: .85rem; color: var(--faint); background: transparent; border: none; border-radius: 8px;
+    cursor: pointer; transition: background .15s, color .15s;
+  }
+  .del:hover { color: #ff8787; background: rgba(255, 135, 135, 0.1); }
+
+  .empty { padding: 26px 12px; text-align: center; font-size: .87rem; color: var(--faint); border: 1px dashed var(--border); border-radius: 12px; }
+
+  .act-foot { display: flex; justify-content: flex-end; margin-top: 12px; }
+  .ghost-btn {
+    font: inherit; font-size: .8rem; color: var(--muted); background: transparent;
+    border: 1px solid var(--border); border-radius: 10px; height: 32px; padding: 0 12px;
+    cursor: pointer; transition: background .15s, color .15s, border-color .15s;
+  }
+  .ghost-btn:hover { color: var(--text); background: var(--surface-2); border-color: #4a4139; }
+  .foot-actions { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ghost-btn.mini { height: 26px; padding: 0 9px; font-size: .72rem; border-radius: 8px; }
+
+  /* ---------- Target & pencapaian ---------- */
+  .target-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .target-head h2 { margin: 0; font-size: 1.02rem; }
+  .target-row + .target-row { margin-top: 16px; }
+  .target-top { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+  .target-name { font-weight: 600; font-size: .9rem; }
+  .target-meta { margin-right: auto; font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .target-ctrl { display: inline-flex; align-items: center; gap: 4px; }
+  .step {
+    width: 24px; height: 24px; display: grid; place-items: center; font: inherit; line-height: 1;
+    color: var(--text); background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 7px; cursor: pointer; transition: background .15s, transform .05s;
+  }
+  .step:hover { background: var(--surface-3); }
+  .step:active { transform: translateY(1px); }
+  .target-goal { min-width: 3ch; text-align: center; font-weight: 700; font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .target-bar { height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+  .target-bar > div { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #ff5a1f, var(--accent-2)); transition: width .35s ease; }
+  .target-row.achieved .target-bar > div { background: linear-gradient(90deg, #2f9e6a, var(--ok)); }
+  .target-row.achieved .target-meta { color: var(--ok); font-weight: 600; }
+  .target-row.achieved { animation: target-pop .35s ease; }
+  @keyframes target-pop { 0% { transform: none; } 40% { transform: scale(1.015); } 100% { transform: none; } }
+
+  .target-name { display: inline-flex; align-items: center; gap: 6px; }
+  .target-divider {
+    margin: 18px 0 14px; padding-top: 14px; border-top: 1px solid var(--border);
+    font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--faint);
+  }
+
+  .cat-select {
+    font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 12px; height: 42px; padding: 0 8px; font-size: .85rem; outline: none; cursor: pointer;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .cat-select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247, 76, 0, 0.16); }
+  .cat-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
+  .cat-umum { background: var(--faint); }
+  .cat-kesehatan { background: #4cc38a; }
+  .cat-pengetahuan { background: #74c0fc; }
+  .cat-keuangan { background: #ffd43b; }
+
+  /* ---------- Alarm ---------- */
+  .toggle-label { display: inline-flex; align-items: center; gap: 7px; font-size: .8rem; color: var(--muted); cursor: pointer; user-select: none; }
+  .toggle-label input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; margin: 0; }
+  .reminder-toggle { margin-top: 14px; }
+
+  #alarmTime { flex: 0 0 auto; padding: 0 10px; width: 108px; font-size: .85rem; }
+  #alarmLabel { flex: 1 1 160px; min-width: 0; padding: 0 14px; font-size: .92rem; }
+
+  .alarm-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .alarm-item {
+    display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+  }
+  .alarm-item.off { opacity: .55; }
+  .alarm-clock { font-family: var(--mono); font-weight: 700; font-size: .95rem; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+  .alarm-name { flex: 1 1 auto; min-width: 0; font-size: .88rem; overflow-wrap: anywhere; }
+  .alarm-switch { display: inline-flex; align-items: center; gap: 5px; font-size: .72rem; color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .alarm-switch input { accent-color: var(--accent); width: 14px; height: 14px; margin: 0; cursor: pointer; }
+  .alarms .empty { margin-top: 14px; }
+
+  .alarm-banner {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 14px;
+    width: min(560px, calc(100vw - 28px));
+    padding: 14px 16px; border-radius: 16px; z-index: 50;
+    background: linear-gradient(150deg, #2a1a10, #1c1410);
+    border: 1px solid rgba(247, 76, 0, 0.5);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 40px rgba(247, 76, 0, 0.15);
+    animation: banner-in .25s ease;
+  }
+  .alarm-banner[hidden] { display: none; }
+  @keyframes banner-in { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+  .alarm-ico {
+    width: 40px; height: 40px; flex: 0 0 auto; border-radius: 12px; display: grid; place-items: center;
+    color: #fff; background: linear-gradient(145deg, #ff5a1f, #c23a00);
+    animation: alarm-bob 1s ease-in-out infinite;
+  }
+  @keyframes alarm-bob { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+
+  .alarm-info { flex: 1 1 auto; min-width: 0; }
+  .alarm-title { font-weight: 700; font-size: .95rem; overflow-wrap: anywhere; }
+  .alarm-sub { margin-top: 2px; font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .alarm-stop {
+    flex: 0 0 auto; font: inherit; font-weight: 700; font-size: .85rem; color: #fff;
+    background: linear-gradient(150deg, #ff5a1f, #c23a00); border: none; border-radius: 10px;
+    height: 36px; padding: 0 16px; cursor: pointer; transition: filter .15s;
+  }
+  .alarm-stop:hover { filter: brightness(1.1); }
+
+  /* ---------- Footer ---------- */
+  .foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 22px; font-size: .78rem; color: var(--faint); }
+  #saveStatus { color: var(--muted); }
+
+  @media (max-width: 880px) {
+    .layout { grid-template-columns: 1fr; }
+    .clock { text-align: left; }
+    .app { padding: 20px 14px 28px; }
+    .act-list { max-height: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="M12 7.5V12l3 2" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">Harian</div>
+          <div class="brand-sub">kalender · jam · aktivitas</div>
+        </div>
+      </div>
+      <div class="clock">
+        <div class="clock-time" id="clockTime" aria-hidden="true">--:--:--</div>
+        <div class="clock-date" id="clockDate">Memuat tanggal…</div>
+      </div>
+    </header>
+
+    <div class="warn" id="storageWarn" hidden>
+      Penyimpanan lokal (localStorage) tidak tersedia di browser ini, jadi aktivitas, target, dan alarm tidak akan tersimpan setelah halaman ditutup.
+    </div>
+
+    <main class="layout">
+      <section class="card calendar" aria-label="Kalender">
+        <div class="cal-top">
+          <div class="cal-title" id="calTitle">…</div>
+          <div class="cal-nav">
+            <button type="button" class="icon-btn" id="prevMonth" aria-label="Bulan sebelumnya">‹</button>
+            <button type="button" class="today-btn" id="todayBtn">Hari ini</button>
+            <button type="button" class="icon-btn" id="nextMonth" aria-label="Bulan berikutnya">›</button>
+          </div>
+        </div>
+        <div class="weekdays" id="weekdays"></div>
+        <div class="days" id="days"></div>
+        <div class="cal-legend">
+          <span class="legend-dot" aria-hidden="true"></span> punya aktivitas
+        </div>
+      </section>
+
+      <section class="card activities" aria-label="Aktivitas">
+        <div class="act-head">
+          <div>
+            <h2 id="actTitle">Aktivitas</h2>
+            <p class="act-sub" id="actSub">…</p>
+          </div>
+          <div class="progress-pill" id="progressText" title="Aktivitas selesai / total">0/0</div>
+        </div>
+
+        <form class="add-form" id="addForm" autocomplete="off">
+          <input type="text" id="actInput" placeholder="Aktivitas baru…" maxlength="120" required aria-label="Nama aktivitas" />
+          <input type="time" id="timeInput" aria-label="Jam (opsional)" />
+          <select id="catInput" class="cat-select" aria-label="Kategori aktivitas">
+            <option value="umum">Umum</option>
+            <option value="kesehatan">Kesehatan</option>
+            <option value="pengetahuan">Pengetahuan</option>
+            <option value="keuangan">Keuangan</option>
+          </select>
+          <button type="submit" class="add-btn">Tambah</button>
+        </form>
+
+        <div class="progress" aria-hidden="true"><div id="progressFill"></div></div>
+
+        <ul class="act-list" id="actList"></ul>
+        <div class="empty" id="emptyState">Belum ada aktivitas.</div>
+
+        <div class="act-foot">
+          <button type="button" class="ghost-btn" id="clearDone" hidden>Hapus yang selesai</button>
+        </div>
+      </section>
+
+      <section class="card targets" aria-label="Target dan pencapaian">
+        <div class="target-head">
+          <h2>Target &amp; Pencapaian</h2>
+        </div>
+
+        <div class="target-row" id="dailyRow">
+          <div class="target-top">
+            <span class="target-name">Harian</span>
+            <span class="target-meta" id="dailyMeta">0/3 selesai</span>
+            <span class="target-ctrl">
+              <button type="button" class="step" id="dailyMinus" aria-label="Kurangi target harian">−</button>
+              <span class="target-goal" id="dailyGoal">3</span>
+              <button type="button" class="step" id="dailyPlus" aria-label="Tambah target harian">+</button>
+            </span>
+          </div>
+          <div class="target-bar" aria-hidden="true"><div id="dailyFill"></div></div>
+        </div>
+
+        <div class="target-row" id="monthlyRow">
+          <div class="target-top">
+            <span class="target-name">Bulanan</span>
+            <span class="target-meta" id="monthlyMeta">0/30 selesai</span>
+            <span class="target-ctrl">
+              <button type="button" class="step" id="monthlyMinus" aria-label="Kurangi target bulanan">−</button>
+              <span class="target-goal" id="monthlyGoal">30</span>
+              <button type="button" class="step" id="monthlyPlus" aria-label="Tambah target bulanan">+</button>
+            </span>
+          </div>
+          <div class="target-bar" aria-hidden="true"><div id="monthlyFill"></div></div>
+        </div>
+
+        <div class="target-divider">Per kategori · hari ini</div>
+
+        <div class="target-row" id="kesehatanRow">
+          <div class="target-top">
+            <span class="target-name"><i class="cat-dot cat-kesehatan" aria-hidden="true"></i>Kesehatan</span>
+            <span class="target-meta" id="kesehatanMeta">0/1 selesai</span>
+            <span class="target-ctrl">
+              <button type="button" class="step" id="kesehatanMinus" aria-label="Kurangi target kesehatan">−</button>
+              <span class="target-goal" id="kesehatanGoal">1</span>
+              <button type="button" class="step" id="kesehatanPlus" aria-label="Tambah target kesehatan">+</button>
+            </span>
+          </div>
+          <div class="target-bar" aria-hidden="true"><div id="kesehatanFill"></div></div>
+        </div>
+
+        <div class="target-row" id="pengetahuanRow">
+          <div class="target-top">
+            <span class="target-name"><i class="cat-dot cat-pengetahuan" aria-hidden="true"></i>Pengetahuan</span>
+            <span class="target-meta" id="pengetahuanMeta">0/1 selesai</span>
+            <span class="target-ctrl">
+              <button type="button" class="step" id="pengetahuanMinus" aria-label="Kurangi target pengetahuan">−</button>
+              <span class="target-goal" id="pengetahuanGoal">1</span>
+              <button type="button" class="step" id="pengetahuanPlus" aria-label="Tambah target pengetahuan">+</button>
+            </span>
+          </div>
+          <div class="target-bar" aria-hidden="true"><div id="pengetahuanFill"></div></div>
+        </div>
+
+        <div class="target-row" id="keuanganRow">
+          <div class="target-top">
+            <span class="target-name"><i class="cat-dot cat-keuangan" aria-hidden="true"></i>Keuangan</span>
+            <span class="target-meta" id="keuanganMeta">0/1 selesai</span>
+            <span class="target-ctrl">
+              <button type="button" class="step" id="keuanganMinus" aria-label="Kurangi target keuangan">−</button>
+              <span class="target-goal" id="keuanganGoal">1</span>
+              <button type="button" class="step" id="keuanganPlus" aria-label="Tambah target keuangan">+</button>
+            </span>
+          </div>
+          <div class="target-bar" aria-hidden="true"><div id="keuanganFill"></div></div>
+        </div>
+      </section>
+
+      <section class="card alarms" aria-label="Alarm">
+        <div class="target-head">
+          <h2>Alarm</h2>
+          <label class="toggle-label"><input type="checkbox" id="soundToggle" checked /> Suara</label>
+        </div>
+
+        <form class="add-form" id="alarmForm" autocomplete="off">
+          <input type="time" id="alarmTime" required aria-label="Jam alarm" />
+          <input type="text" id="alarmLabel" placeholder="Label alarm… (mis. minum obat)" maxlength="60" aria-label="Label alarm" />
+          <button type="submit" class="add-btn">Tambah</button>
+        </form>
+
+        <ul class="alarm-list" id="alarmList"></ul>
+        <div class="empty" id="alarmEmpty">Belum ada alarm.</div>
+
+        <label class="toggle-label reminder-toggle">
+          <input type="checkbox" id="reminderToggle" checked />
+          Ingatkan aktivitas sesuai jamnya
+        </label>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span>Berjalan offline · data disimpan lokal di perangkat ini</span>
+      <span class="foot-actions">
+        <span id="saveStatus">Siap · penyimpanan lokal</span>
+        <button type="button" class="ghost-btn mini" id="exportBtn" title="Unduh semua aktivitas sebagai file JSON">Ekspor</button>
+        <button type="button" class="ghost-btn mini" id="importBtn" title="Gabungkan aktivitas dari file JSON">Impor</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden />
+      </span>
+    </footer>
+  </div>
+
+  <div class="alarm-banner" id="alarmBanner" role="alert" hidden>
+    <div class="alarm-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+      </svg>
+    </div>
+    <div class="alarm-info">
+      <div class="alarm-title" id="alarmTitleBanner">Alarm</div>
+      <div class="alarm-sub" id="alarmSubBanner">07:00</div>
+    </div>
+    <button type="button" class="alarm-stop" id="alarmStop">Matikan</button>
+  </div>
+
+  <noscript>
+    <p style="max-width:1060px;margin:0 auto;padding:0 20px;color:#ffa94d">Aplikasi ini membutuhkan JavaScript untuk berjalan.</p>
+  </noscript>
+
+<script>
+(() => {
+  'use strict';
+
+  // Kunci penyimpanan khusus aplikasi ini: tidak menyentuh data lain di browser.
+  const STORAGE_KEY = 'harian.aktivitas.v1';
+
+  const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const HARI_SINGKAT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+  const KATEGORI = {
+    umum: { label: 'Umum' },
+    kesehatan: { label: 'Kesehatan' },
+    pengetahuan: { label: 'Pengetahuan' },
+    keuangan: { label: 'Keuangan' },
+  };
+  const KATEGORI_TARGET = ['kesehatan', 'pengetahuan', 'keuangan'];
+
+  const $ = (id) => document.getElementById(id);
+
+  const els = {
+    clockTime: $('clockTime'),
+    clockDate: $('clockDate'),
+    calTitle: $('calTitle'),
+    weekdays: $('weekdays'),
+    days: $('days'),
+    prevMonth: $('prevMonth'),
+    nextMonth: $('nextMonth'),
+    todayBtn: $('todayBtn'),
+    actTitle: $('actTitle'),
+    actSub: $('actSub'),
+    progressText: $('progressText'),
+    progressFill: $('progressFill'),
+    addForm: $('addForm'),
+    actInput: $('actInput'),
+    timeInput: $('timeInput'),
+    actList: $('actList'),
+    emptyState: $('emptyState'),
+    clearDone: $('clearDone'),
+    saveStatus: $('saveStatus'),
+    storageWarn: $('storageWarn'),
+    exportBtn: $('exportBtn'),
+    importBtn: $('importBtn'),
+    importFile: $('importFile'),
+    dailyRow: $('dailyRow'),
+    dailyMeta: $('dailyMeta'),
+    dailyGoal: $('dailyGoal'),
+    dailyFill: $('dailyFill'),
+    dailyMinus: $('dailyMinus'),
+    dailyPlus: $('dailyPlus'),
+    monthlyRow: $('monthlyRow'),
+    monthlyMeta: $('monthlyMeta'),
+    monthlyGoal: $('monthlyGoal'),
+    monthlyFill: $('monthlyFill'),
+    monthlyMinus: $('monthlyMinus'),
+    monthlyPlus: $('monthlyPlus'),
+    catInput: $('catInput'),
+    alarmForm: $('alarmForm'),
+    alarmTime: $('alarmTime'),
+    alarmLabel: $('alarmLabel'),
+    alarmList: $('alarmList'),
+    alarmEmpty: $('alarmEmpty'),
+    alarmBanner: $('alarmBanner'),
+    alarmTitleBanner: $('alarmTitleBanner'),
+    alarmSubBanner: $('alarmSubBanner'),
+    alarmStop: $('alarmStop'),
+    soundToggle: $('soundToggle'),
+    reminderToggle: $('reminderToggle'),
+  };
+
+  // Elemen baris target per kategori dibangun dari id yang sama polanya.
+  const categoryEls = {};
+  for (const cat of KATEGORI_TARGET) {
+    categoryEls[cat] = {
+      row: $(`${cat}Row`),
+      meta: $(`${cat}Meta`),
+      goal: $(`${cat}Goal`),
+      fill: $(`${cat}Fill`),
+      minus: $(`${cat}Minus`),
+      plus: $(`${cat}Plus`),
+    };
+  }
+
+  // ---------- Util tanggal ----------
+  const pad = (n) => String(n).padStart(2, '0');
+  const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const fullDate = (d) => `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`;
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `id-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`);
+  const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+  // ---------- Penyimpanan lokal ----------
+  let storageAvailable = true;
+
+  function sanitizeList(list) {
+    return list
+      .filter((a) => a && typeof a.text === 'string')
+      .map((a) => ({
+        id: typeof a.id === 'string' ? a.id : uid(),
+        text: a.text.slice(0, 120),
+        time: typeof a.time === 'string' && TIME_RE.test(a.time) ? a.time : '',
+        category: typeof a.category === 'string' && Object.prototype.hasOwnProperty.call(KATEGORI, a.category) ? a.category : 'umum',
+        done: Boolean(a.done),
+        created: Number(a.created) || 0,
+      }));
+  }
+
+  function sanitizeAlarms(list) {
+    return list
+      .filter((a) => a && typeof a.time === 'string' && TIME_RE.test(a.time))
+      .map((a) => ({
+        id: typeof a.id === 'string' ? a.id : uid(),
+        time: a.time,
+        label: typeof a.label === 'string' ? a.label.slice(0, 60) : '',
+        enabled: a.enabled !== false,
+      }));
+  }
+
+  const defaultTargets = () => ({ daily: 3, monthly: 30, categories: { kesehatan: 1, pengetahuan: 1, keuangan: 1 } });
+  const defaultSettings = () => ({ sound: true, activityReminders: true });
+  const TARGET_MIN = 0; // 0 = kategori nonaktif
+  const TARGET_MAX = 999;
+
+  const clampTarget = (value) => {
+    const n = Math.round(Number(value));
+    if (!Number.isFinite(n)) return null;
+    return Math.min(TARGET_MAX, Math.max(TARGET_MIN, n));
+  };
+
+  const emptyStore = () => ({ activities: {}, targets: defaultTargets(), alarms: [], settings: defaultSettings() });
+
+  function loadStore() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return emptyStore();
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return emptyStore();
+
+      // Skema v2: { activities, targets }. Skema lama: langsung peta tanggal -> daftar.
+      const isV2 = parsed.activities && typeof parsed.activities === 'object' && !Array.isArray(parsed.activities);
+      const rawActivities = isV2 ? parsed.activities : parsed;
+      const next = emptyStore();
+
+      for (const [key, list] of Object.entries(rawActivities)) {
+        if (Array.isArray(list)) next.activities[key] = sanitizeList(list);
+      }
+
+      if (isV2 && parsed.targets && typeof parsed.targets === 'object') {
+        const daily = clampTarget(parsed.targets.daily);
+        const monthly = clampTarget(parsed.targets.monthly);
+        if (daily !== null) next.targets.daily = daily;
+        if (monthly !== null) next.targets.monthly = monthly;
+        if (parsed.targets.categories && typeof parsed.targets.categories === 'object') {
+          for (const cat of KATEGORI_TARGET) {
+            const v = clampTarget(parsed.targets.categories[cat]);
+            if (v !== null) next.targets.categories[cat] = v;
+          }
+        }
+      }
+      if (isV2 && Array.isArray(parsed.alarms)) next.alarms = sanitizeAlarms(parsed.alarms);
+      if (isV2 && parsed.settings && typeof parsed.settings === 'object') {
+        if (typeof parsed.settings.sound === 'boolean') next.settings.sound = parsed.settings.sound;
+        if (typeof parsed.settings.activityReminders === 'boolean') next.settings.activityReminders = parsed.settings.activityReminders;
+      }
+      return next;
+    } catch (err) {
+      storageAvailable = false;
+      return emptyStore();
+    }
+  }
+
+  function saveStore() {
+    if (!storageAvailable) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      const now = new Date();
+      els.saveStatus.textContent = `Tersimpan · ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    } catch (err) {
+      storageAvailable = false;
+      els.saveStatus.textContent = 'Gagal menyimpan';
+    }
+    if (!storageAvailable) showStorageWarning();
+  }
+
+  function showStorageWarning() {
+    els.storageWarn.hidden = false;
+    els.saveStatus.textContent = 'Penyimpanan tidak tersedia';
+  }
+
+  let store = loadStore();
+  if (!storageAvailable) showStorageWarning();
+
+  // ---------- State ----------
+  const now = () => new Date();
+  let selected = (() => { const d = now(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); })();
+  let viewYear = selected.getFullYear();
+  let viewMonth = selected.getMonth();
+  let lastTodayKey = keyOf(selected);
+
+  // ---------- Jam ----------
+  function tick() {
+    const d = now();
+    els.clockTime.innerHTML = `${pad(d.getHours())}:${pad(d.getMinutes())}<span class="clock-sec">:${pad(d.getSeconds())}</span>`;
+    els.clockDate.textContent = fullDate(d);
+
+    const todayKey = keyOf(d);
+    if (todayKey !== lastTodayKey) {
+      // Lewat tengah malam saat halaman masih terbuka.
+      const wasFollowingToday = keyOf(selected) === lastTodayKey;
+      lastTodayKey = todayKey;
+      if (wasFollowingToday) {
+        selected = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        viewYear = selected.getFullYear();
+        viewMonth = selected.getMonth();
+        renderActivities();
+      }
+      renderCalendar();
+      renderTargets();
+    }
+
+    checkTriggers(d);
+  }
+
+  // ---------- Kalender ----------
+  function selectDate(date) {
+    selected = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    viewYear = selected.getFullYear();
+    viewMonth = selected.getMonth();
+    renderCalendar();
+    renderActivities();
+  }
+
+  function renderCalendar() {
+    els.calTitle.textContent = `${BULAN[viewMonth]} ${viewYear}`;
+
+    const first = new Date(viewYear, viewMonth, 1);
+    const offset = (first.getDay() + 6) % 7; // minggu dimulai Senin
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const daysInPrev = new Date(viewYear, viewMonth, 0).getDate();
+    const cells = Math.ceil((offset + daysInMonth) / 7) * 7;
+    const todayDate = now();
+
+    const frag = document.createDocumentFragment();
+
+    for (let i = 0; i < cells; i++) {
+      let date;
+      let outside = false;
+
+      if (i < offset) {
+        date = new Date(viewYear, viewMonth - 1, daysInPrev - offset + 1 + i);
+        outside = true;
+      } else if (i >= offset + daysInMonth) {
+        date = new Date(viewYear, viewMonth + 1, i - offset - daysInMonth + 1);
+        outside = true;
+      } else {
+        date = new Date(viewYear, viewMonth, i - offset + 1);
+      }
+
+      const count = activitiesOf(keyOf(date)).length;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'day';
+      if (outside) btn.classList.add('outside');
+      if (sameDay(date, todayDate)) btn.classList.add('today');
+      const isSelected = sameDay(date, selected);
+      if (isSelected) btn.classList.add('selected');
+      btn.setAttribute('aria-pressed', String(isSelected));
+      btn.setAttribute('aria-label', `${fullDate(date)}${count ? `, ${count} aktivitas` : ', tidak ada aktivitas'}`);
+
+      const num = document.createElement('span');
+      num.className = 'day-num';
+      num.textContent = String(date.getDate());
+      btn.append(num);
+
+      const dots = document.createElement('span');
+      dots.className = 'dots';
+      for (let k = 0; k < Math.min(count, 3); k++) {
+        const dot = document.createElement('i');
+        dot.className = 'dot';
+        dots.append(dot);
+      }
+      btn.append(dots);
+
+      btn.addEventListener('click', () => selectDate(date));
+      frag.append(btn);
+    }
+
+    els.days.replaceChildren(frag);
+  }
+
+  els.prevMonth.addEventListener('click', () => {
+    viewMonth -= 1;
+    if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
+    renderCalendar();
+  });
+
+  els.nextMonth.addEventListener('click', () => {
+    viewMonth += 1;
+    if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
+    renderCalendar();
+  });
+
+  els.todayBtn.addEventListener('click', () => selectDate(now()));
+
+  // ---------- Aktivitas ----------
+  function activitiesOf(key) { return store.activities[key] || []; }
+  const listForSelected = () => activitiesOf(keyOf(selected));
+
+  function toggleDone(id) {
+    const a = listForSelected().find((x) => x.id === id);
+    if (!a) return;
+    a.done = !a.done;
+    if (ring && ring.info.id === id) stopRing();
+    for (let i = ringQueue.length - 1; i >= 0; i--) {
+      if (ringQueue[i].id === id) ringQueue.splice(i, 1);
+    }
+    saveStore();
+    renderActivities();
+    renderTargets();
+  }
+
+  function removeActivity(id) {
+    const key = keyOf(selected);
+    const list = store.activities[key];
+    if (!list) return;
+    store.activities[key] = list.filter((x) => x.id !== id);
+    if (store.activities[key].length === 0) delete store.activities[key];
+    saveStore();
+    renderActivities();
+    renderCalendar();
+    renderTargets();
+  }
+
+  function startEdit(li, a) {
+    const textEl = li.querySelector('.act-text');
+    if (!textEl) return;
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'edit-input';
+    input.maxLength = 120;
+    input.value = a.text;
+    textEl.replaceWith(input);
+    input.focus();
+    input.select();
+
+    let finished = false;
+    const finish = (commit) => {
+      if (finished) return;
+      finished = true;
+      const value = input.value.trim();
+      if (commit && value) {
+        a.text = value;
+        saveStore();
+      }
+      // Kembalikan elemen teks tanpa render ulang seluruh daftar,
+      // supaya klik tombol hapus tidak ikut hilang saat input kehilangan fokus.
+      textEl.textContent = a.text;
+      input.replaceWith(textEl);
+    };
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') finish(true);
+      else if (e.key === 'Escape') finish(false);
+    });
+    input.addEventListener('blur', () => finish(true));
+  }
+
+  function buildItem(a) {
+    const li = document.createElement('li');
+    li.className = 'act-item' + (a.done ? ' done' : '');
+    li.dataset.id = a.id;
+
+    const label = document.createElement('label');
+    label.className = 'check';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = Boolean(a.done);
+    cb.setAttribute('aria-label', a.done ? 'Tandai belum selesai' : 'Tandai selesai');
+    cb.addEventListener('change', () => toggleDone(a.id));
+    const box = document.createElement('span');
+    box.className = 'box';
+    box.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    label.append(cb, box);
+    li.append(label);
+
+    if (a.time) {
+      const chip = document.createElement('span');
+      chip.className = 'time-chip';
+      chip.textContent = a.time;
+      li.append(chip);
+    }
+
+    if (a.category && a.category !== 'umum') {
+      const dot = document.createElement('span');
+      dot.className = `cat-dot cat-${a.category}`;
+      dot.title = (KATEGORI[a.category] || {}).label || a.category;
+      li.append(dot);
+    }
+
+    const text = document.createElement('span');
+    text.className = 'act-text';
+    text.textContent = a.text;
+    text.title = 'Klik dua kali untuk mengubah';
+    text.addEventListener('dblclick', () => startEdit(li, a));
+    li.append(text);
+
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'del';
+    del.setAttribute('aria-label', 'Hapus aktivitas');
+    del.textContent = '✕';
+    del.addEventListener('click', () => removeActivity(a.id));
+    li.append(del);
+
+    return li;
+  }
+
+  function renderActivities() {
+    const list = listForSelected();
+    const todaySelected = sameDay(selected, now());
+
+    els.actTitle.textContent = todaySelected ? 'Aktivitas Hari Ini' : 'Aktivitas';
+    els.actSub.textContent = fullDate(selected);
+
+    const done = list.filter((a) => a.done).length;
+    els.progressText.textContent = `${done}/${list.length}`;
+    els.progressFill.style.width = list.length ? `${(done / list.length) * 100}%` : '0%';
+
+    // Urutkan yang punya jam lebih dulu; yang tanpa jam tetap urut sesuai input.
+    const sorted = [...list].sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+
+    els.actList.replaceChildren();
+    sorted.forEach((a) => els.actList.append(buildItem(a)));
+
+    els.emptyState.hidden = list.length > 0;
+    els.emptyState.textContent = todaySelected
+      ? 'Belum ada aktivitas hari ini. Tambahkan yang pertama di atas ✨'
+      : 'Belum ada aktivitas di tanggal ini.';
+
+    els.clearDone.hidden = done === 0;
+  }
+
+  // ---------- Target & pencapaian ----------
+  function monthDoneCount(d) {
+    const prefix = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+    let total = 0;
+    for (const [key, list] of Object.entries(store.activities)) {
+      if (!key.startsWith(prefix)) continue;
+      total += list.filter((a) => a.done).length;
+    }
+    return total;
+  }
+
+  function doneOn(d, category) {
+    return activitiesOf(keyOf(d)).filter((a) => a.done && (!category || a.category === category)).length;
+  }
+
+  const achievedState = new Map();
+
+  function renderTargetRow(id, row, meta, goalEl, fill, done, goal) {
+    const achieved = goal > 0 && done >= goal;
+    row.classList.toggle('achieved', achieved);
+    goalEl.textContent = String(goal);
+    if (goal === 0) {
+      meta.textContent = `nonaktif · ${done} selesai`;
+    } else {
+      meta.textContent = achieved ? `${done}/${goal} · tercapai ✓` : `${done}/${goal} selesai`;
+    }
+    fill.style.width = goal > 0 ? `${Math.min(100, (done / goal) * 100)}%` : '0%';
+
+    const prev = achievedState.get(id);
+    achievedState.set(id, achieved);
+    if (prev === false && achieved) playChime();
+  }
+
+  function renderTargets() {
+    const d = now();
+    renderTargetRow('daily', els.dailyRow, els.dailyMeta, els.dailyGoal, els.dailyFill, doneOn(d), store.targets.daily);
+    renderTargetRow('monthly', els.monthlyRow, els.monthlyMeta, els.monthlyGoal, els.monthlyFill, monthDoneCount(d), store.targets.monthly);
+    for (const cat of KATEGORI_TARGET) {
+      const el = categoryEls[cat];
+      renderTargetRow(`cat-${cat}`, el.row, el.meta, el.goal, el.fill, doneOn(d, cat), store.targets.categories[cat]);
+    }
+  }
+
+  function bumpTarget(kind, delta) {
+    const isCategory = kind.startsWith('cat-');
+    const name = isCategory ? kind.slice(4) : kind;
+    const current = isCategory ? store.targets.categories[name] : store.targets[kind];
+    const next = clampTarget(current + delta);
+    if (next === null || next === current) return;
+    if (isCategory) store.targets.categories[name] = next;
+    else store.targets[kind] = next;
+    saveStore();
+    renderTargets();
+  }
+
+  els.dailyMinus.addEventListener('click', () => bumpTarget('daily', -1));
+  els.dailyPlus.addEventListener('click', () => bumpTarget('daily', 1));
+  els.monthlyMinus.addEventListener('click', () => bumpTarget('monthly', -1));
+  els.monthlyPlus.addEventListener('click', () => bumpTarget('monthly', 1));
+  for (const cat of KATEGORI_TARGET) {
+    categoryEls[cat].minus.addEventListener('click', () => bumpTarget(`cat-${cat}`, -1));
+    categoryEls[cat].plus.addEventListener('click', () => bumpTarget(`cat-${cat}`, 1));
+  }
+
+  els.addForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = els.actInput.value.trim();
+    if (!text) return;
+
+    const key = keyOf(selected);
+    if (!store.activities[key]) store.activities[key] = [];
+    store.activities[key].push({
+      id: uid(),
+      text,
+      time: TIME_RE.test(els.timeInput.value) ? els.timeInput.value : '',
+      category: Object.prototype.hasOwnProperty.call(KATEGORI, els.catInput.value) ? els.catInput.value : 'umum',
+      done: false,
+      created: Date.now(),
+    });
+
+    saveStore();
+    els.actInput.value = '';
+    els.timeInput.value = '';
+    els.catInput.value = 'umum';
+    renderActivities();
+    renderCalendar();
+    renderTargets();
+    els.actInput.focus();
+  });
+
+  els.clearDone.addEventListener('click', () => {
+    const key = keyOf(selected);
+    if (!store.activities[key]) return;
+    store.activities[key] = store.activities[key].filter((a) => !a.done);
+    if (store.activities[key].length === 0) delete store.activities[key];
+    saveStore();
+    renderActivities();
+    renderCalendar();
+    renderTargets();
+  });
+
+  // ---------- Alarm ----------
+  let audioCtx = null;
+
+  function ensureAudio() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') {
+      const resumed = audioCtx.resume();
+      if (resumed && resumed.catch) resumed.catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function beep(freq, dur, delay) {
+    try {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const t0 = ctx.currentTime + (delay || 0);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.05);
+    } catch (err) {
+      // Audio tidak tersedia di lingkungan ini - abaikan.
+    }
+  }
+
+  function playChime() {
+    if (!store.settings.sound) return;
+    beep(880, 0.18, 0);
+    beep(1174.7, 0.18, 0.2);
+    beep(1568, 0.3, 0.4);
+  }
+
+  function playRing() {
+    beep(988, 0.14, 0);
+    beep(784, 0.14, 0.16);
+    beep(988, 0.14, 0.32);
+    beep(784, 0.14, 0.48);
+  }
+
+  // "Alarm" atau pengingat yang sedang berbunyi (dengan antrean bila bersamaan).
+  let ring = null;
+  const ringQueue = [];
+  const firedKeys = new Set();
+
+  function showRing(info) {
+    els.alarmTitleBanner.textContent = info.title;
+    els.alarmSubBanner.textContent = info.sub;
+    els.alarmBanner.hidden = false;
+    if (store.settings.sound) playRing();
+    ring = {
+      info,
+      ticker: setInterval(() => { if (store.settings.sound) playRing(); }, 3000),
+      stopper: setTimeout(stopRing, 60000),
+    };
+  }
+
+  function startRing(info) {
+    if (ring) {
+      ringQueue.push(info);
+      return;
+    }
+    showRing(info);
+  }
+
+  function stopRing() {
+    if (!ring) return;
+    clearInterval(ring.ticker);
+    clearTimeout(ring.stopper);
+    ring = null;
+    els.alarmBanner.hidden = true;
+    if (ringQueue.length) {
+      const next = ringQueue.shift();
+      setTimeout(() => { if (!ring) showRing(next); }, 400);
+    }
+  }
+
+  els.alarmStop.addEventListener('click', stopRing);
+
+  // Cek tiap detik: alarm berbunyi & aktivitas berjam diingatkan.
+  function checkTriggers(d) {
+    const hhmm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const base = `${keyOf(d)} ${hhmm}`;
+
+    for (const al of store.alarms) {
+      if (!al.enabled || al.time !== hhmm) continue;
+      const key = `alarm:${al.id}:${base}`;
+      if (firedKeys.has(key)) continue;
+      firedKeys.add(key);
+      startRing({ id: al.id, title: al.label || 'Alarm', sub: `Alarm · ${al.time}` });
+    }
+
+    if (!store.settings.activityReminders) return;
+    for (const a of activitiesOf(keyOf(d))) {
+      if (!a.time || a.done || a.time !== hhmm) continue;
+      const key = `act:${a.id}:${base}`;
+      if (firedKeys.has(key)) continue;
+      firedKeys.add(key);
+      startRing({ id: a.id, title: a.text, sub: `Pengingat aktivitas · ${a.time}` });
+    }
+  }
+
+  function renderAlarms() {
+    els.alarmList.replaceChildren();
+    const sorted = [...store.alarms].sort((a, b) => a.time.localeCompare(b.time));
+
+    for (const al of sorted) {
+      const li = document.createElement('li');
+      li.className = 'alarm-item' + (al.enabled ? '' : ' off');
+
+      const clock = document.createElement('span');
+      clock.className = 'alarm-clock';
+      clock.textContent = al.time;
+
+      const name = document.createElement('span');
+      name.className = 'alarm-name';
+      name.textContent = al.label || 'Alarm';
+
+      const switchLabel = document.createElement('label');
+      switchLabel.className = 'alarm-switch';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = al.enabled;
+      cb.setAttribute('aria-label', `Aktifkan alarm ${al.time}`);
+      cb.addEventListener('change', () => {
+        al.enabled = cb.checked;
+        saveStore();
+        renderAlarms();
+      });
+      switchLabel.append(cb, document.createTextNode('Aktif'));
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del';
+      del.setAttribute('aria-label', 'Hapus alarm');
+      del.textContent = '✕';
+      del.addEventListener('click', () => {
+        store.alarms = store.alarms.filter((x) => x.id !== al.id);
+        saveStore();
+        renderAlarms();
+      });
+
+      li.append(clock, name, switchLabel, del);
+      els.alarmList.append(li);
+    }
+
+    els.alarmEmpty.hidden = store.alarms.length > 0;
+  }
+
+  els.alarmForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!TIME_RE.test(els.alarmTime.value)) return;
+    store.alarms.push({
+      id: uid(),
+      time: els.alarmTime.value,
+      label: els.alarmLabel.value.trim().slice(0, 60),
+      enabled: true,
+    });
+    saveStore();
+    els.alarmTime.value = '';
+    els.alarmLabel.value = '';
+    renderAlarms();
+    els.alarmTime.focus();
+  });
+
+  function syncSettingsUI() {
+    els.soundToggle.checked = store.settings.sound;
+    els.reminderToggle.checked = store.settings.activityReminders;
+  }
+
+  els.soundToggle.addEventListener('change', () => {
+    store.settings.sound = els.soundToggle.checked;
+    saveStore();
+    if (els.soundToggle.checked) playChime();
+  });
+
+  els.reminderToggle.addEventListener('change', () => {
+    store.settings.activityReminders = els.reminderToggle.checked;
+    saveStore();
+  });
+
+  // Siapkan audio pada interaksi pertama (kebijakan autoplay browser).
+  document.addEventListener('pointerdown', () => {
+    try { ensureAudio(); } catch (err) { /* audio tidak tersedia */ }
+  }, { once: true });
+
+  // ---------- Cadangan: ekspor / impor ----------
+  els.exportBtn.addEventListener('click', () => {
+    const payload = JSON.stringify({ app: 'harian', version: 3, data: store }, null, 2);
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `harian-aktivitas-${keyOf(now())}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  els.importBtn.addEventListener('click', () => els.importFile.click());
+
+  els.importFile.addEventListener('change', async () => {
+    const file = els.importFile.files && els.importFile.files[0];
+    els.importFile.value = '';
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const payload = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+      const isV2 = payload.activities && typeof payload.activities === 'object' && !Array.isArray(payload.activities);
+      const data = isV2 ? payload.activities : payload;
+      let added = 0;
+      for (const [key, list] of Object.entries(data)) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !Array.isArray(list)) continue;
+        const target = store.activities[key] || (store.activities[key] = []);
+        const ids = new Set(target.map((x) => x.id));
+        for (const a of sanitizeList(list)) {
+          if (ids.has(a.id)) continue;
+          target.push(a);
+          ids.add(a.id);
+          added += 1;
+        }
+        if (target.length === 0) delete store.activities[key];
+      }
+      if (isV2 && payload.targets && typeof payload.targets === 'object') {
+        const daily = clampTarget(payload.targets.daily);
+        const monthly = clampTarget(payload.targets.monthly);
+        if (daily !== null) store.targets.daily = daily;
+        if (monthly !== null) store.targets.monthly = monthly;
+        if (payload.targets.categories && typeof payload.targets.categories === 'object') {
+          for (const cat of KATEGORI_TARGET) {
+            const v = clampTarget(payload.targets.categories[cat]);
+            if (v !== null) store.targets.categories[cat] = v;
+          }
+        }
+      }
+      if (isV2 && Array.isArray(payload.alarms)) {
+        const ids = new Set(store.alarms.map((x) => x.id));
+        for (const al of sanitizeAlarms(payload.alarms)) {
+          if (ids.has(al.id)) continue;
+          store.alarms.push(al);
+          ids.add(al.id);
+        }
+      }
+      if (isV2 && payload.settings && typeof payload.settings === 'object') {
+        if (typeof payload.settings.sound === 'boolean') store.settings.sound = payload.settings.sound;
+        if (typeof payload.settings.activityReminders === 'boolean') store.settings.activityReminders = payload.settings.activityReminders;
+      }
+      saveStore();
+      renderCalendar();
+      renderActivities();
+      renderTargets();
+      renderAlarms();
+      syncSettingsUI();
+      els.saveStatus.textContent = added ? `Impor selesai · ${added} aktivitas` : 'Impor selesai · tidak ada aktivitas baru';
+    } catch (err) {
+      els.saveStatus.textContent = 'Impor gagal · file tidak valid';
+    }
+  });
+
+  // ---------- Inisialisasi ----------
+  (function initWeekdays() {
+    const frag = document.createDocumentFragment();
+    [1, 2, 3, 4, 5, 6, 0].forEach((idx) => { // Senin-first
+      const s = document.createElement('span');
+      s.textContent = HARI_SINGKAT[idx];
+      frag.append(s);
+    });
+    els.weekdays.replaceChildren(frag);
+  })();
+
+  renderCalendar();
+  renderActivities();
+  renderTargets();
+  renderAlarms();
+  syncSettingsUI();
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
+
+<script>
+  // Service worker hanya didaftarkan saat disajikan lewat http(s), bukan file://.
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
