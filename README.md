@@ -18,7 +18,7 @@ Versi **PWA** (Progressive Web App) dari `harian.html` - ringan (~76 KB total) d
 python -m http.server 8137 --directory .
 ```
 
-Lalu buka `http://localhost:8137`.
+
 
 ## Deploy (pilih salah satu)
 
